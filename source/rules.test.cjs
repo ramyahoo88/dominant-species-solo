@@ -17,9 +17,9 @@ verify('GMT p. 4: six APs and 50 cubes include one VP marker and four starting s
   }
 `);
 
-verify('v0.1 through v1.0.0 save migration preserves inventory, pending choices, and random state', `
-  assert.equal(VERSION, '1.0.1');
-  for (const version of ['0.1.0','0.2.0','0.3.0','0.3.1','0.3.2','0.3.3','0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.4.0','0.4.1','0.5.0','0.5.1','0.5.2','0.5.3','0.5.4','0.5.5','0.5.6','0.5.7','1.0.0']) {
+verify('v0.1 through v1.0.1 save migration preserves inventory, pending choices, and random state', `
+  assert.equal(VERSION, '1.0.2');
+  for (const version of ['0.1.0','0.2.0','0.3.0','0.3.1','0.3.2','0.3.3','0.3.4','0.3.5','0.3.6','0.3.7','0.3.8','0.3.9','0.4.0','0.4.1','0.5.0','0.5.1','0.5.2','0.5.3','0.5.4','0.5.5','0.5.6','0.5.7','1.0.0','1.0.1']) {
     const s = newGame('insects',['mammals','birds'],true,51);
     s.version = version;
     s.phase = 'execution';
@@ -1216,7 +1216,7 @@ test('deck only: the rules and aids built into the app match the printables (run
   const fs = require('node:fs'), path = require('node:path');
   const root = path.resolve(__dirname, '..');
   runtime.run(fs.readFileSync(path.join(root, 'source/paper/rq_embed.js'), 'utf8'));
-  const version = runtime.get('VERSION');
+  const version = runtime.get('PRINTABLE_VERSION');
   const rules = runtime.get('RQ_RULES'), aids = runtime.get('RQ_AIDS'), legend = runtime.get('RQ_LEGEND');
   const book = fs.readFileSync(path.join(root, 'paper/The_Red_Queen_Rulebook.html'), 'utf8');
   const body = html => html.slice(html.indexOf('<body>') + 6);

@@ -1,6 +1,7 @@
 'use strict';
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
+const PRINTABLE_VERSION = '1.0.1'; // UI-only releases leave the printed rules and aids current.
 const SAVE_KEY = 'dominant-species-solo-v1';
 // GMT rules p. 4: of the 50 gathered cubes, one marks VP.
 const THREE_PLAYER_CUBES = 50;

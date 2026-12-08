@@ -251,7 +251,7 @@ def verify(repo, output, rebuild=False, rebuild_pdfs=False):
     code = """const fs=require('node:fs'),vm=require('node:vm');
     let c=vm.createContext({});
     for(const f of ['data','decks']) vm.runInContext(fs.readFileSync(process.argv[1]+'/source/src/'+f+'.js','utf8'),c);
-    console.log(vm.runInContext('JSON.stringify({version:VERSION,decks:DECKS,animals:ANIMALS,elements:ELEMENTS,setup:SETUP_BY_PLAYERS,terrain:TERRAIN})',c));"""
+    console.log(vm.runInContext('JSON.stringify({version:PRINTABLE_VERSION,appVersion:VERSION,decks:DECKS,animals:ANIMALS,elements:ELEMENTS,setup:SETUP_BY_PLAYERS,terrain:TERRAIN})',c));"""
     data = json.loads(subprocess.check_output(["node", "-e", code, str(repo)]))
     animals, decks = list(data["animals"]), data["decks"]
     names = ["Rulebook", "Cards", "Player_Aids"]
@@ -343,7 +343,7 @@ def verify(repo, output, rebuild=False, rebuild_pdfs=False):
     assert len(pawn_rows) == len(data["setup"])
     for terrain, info in data["terrain"].items():
         assert normal(terrain + str(info["vp"][0])) in normal(aid_pages[1].text())
-    report = {"appVersion": data["version"], "rulebookPages": len(book), "rulesPages": start,
+    report = {"appVersion": data["appVersion"], "printableVersion": data["version"], "rulebookPages": len(book), "rulesPages": start,
               "appendixStartPage": start + 1, "cardSheetPages": len(cards), "aidPages": len(aids),
               "standaloneCardsChecked": standalone_faces, "appendixCardsChecked": appendix_faces,
               "standaloneBacksChecked": standalone_backs, "appendixBacksChecked": appendix_backs,

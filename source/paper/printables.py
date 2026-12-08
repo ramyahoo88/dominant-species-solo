@@ -37,7 +37,7 @@ def game_data():
 
 
 def version():
-    return re.search(r"VERSION = '([^']+)'", (SRC / "src/data.js").read_text()).group(1)
+    return re.search(r"PRINTABLE_VERSION = '([^']+)'", (SRC / "src/data.js").read_text()).group(1)
 
 
 def title(row):

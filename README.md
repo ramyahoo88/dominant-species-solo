@@ -11,6 +11,8 @@ This is an independent fan project, not affiliated with or endorsed by GMT Games
 
 Open `Dominant_Species_Solo.html` in any modern browser (desktop or Android). It is fully self-contained and works offline.
 
+During an action preview, Earth shows the projected board and offers Before action / After action views. Changed tiles are outlined, and the Extinction checklist links directly to each affected tile. Apply the action to commit the changes. The v1.0.1 printable rules and aids still apply to this interface-only release.
+
 ## Build
 
 The HTML is generated from `source/`:

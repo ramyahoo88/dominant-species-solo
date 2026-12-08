@@ -134,7 +134,7 @@ function readSupplyDraft(s, raw) {
 function validateState(s) {
   function assert(ok) { if (!ok) throw new Error('This is not a valid Dominant Species companion save.'); }
   recordPaperLevel(s); // before the version is replaced: the level scale depends on it
-  if (s && ['0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.3.2', '0.3.3', '0.3.4', '0.3.5', '0.3.6', '0.3.7', '0.3.8', '0.3.9', '0.4.0', '0.4.1', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '1.0.0'].includes(s.version)) s.version = VERSION;
+  if (s && ['0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.3.2', '0.3.3', '0.3.4', '0.3.5', '0.3.6', '0.3.7', '0.3.8', '0.3.9', '0.4.0', '0.4.1', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '1.0.0', '1.0.1'].includes(s.version)) s.version = VERSION;
   const keys = value => value && typeof value === 'object' ? Object.keys(value) : [];
   assert(s && s.version === VERSION && ['supply','planning','execution','finished'].includes(s.phase) &&
     num(s.turn) && s.turn > 0 && num(s.rng) && s.rng <= 0xffffffff && num(s.seed) && s.seed <= 0xffffffff);
@@ -303,40 +303,54 @@ function showActionDisplay() {
     '</section>';
 }
 function showEarth() {
+  const board = preview?.view === 'after' ? preview.board : game;
+  const controls = preview ? '<div class="map-preview-controls" role="group" aria-label="Earth map position">' +
+    ['before','after'].map(view => button(view === 'before' ? 'Before action' : 'After action', 'map-preview', 'sm',
+      'data-view="' + view + '" aria-pressed="' + (preview.view === view) + '"')).join('') + '</div>' +
+    '<p class="map-preview-status">' + (preview.view === 'after' ? 'Projected board · apply the action to confirm.' : 'Current board · before the pending action.') + '</p>' :
+    '<p class="map-preview-status">Current board · confirmed actions</p>';
   const pos = (x,y) => '--x:' + ((x+12)/24*100).toFixed(4) + '%;--y:' + ((y+7)/14*100).toFixed(4) + '%';
-  const selected = game.tiles[activeTile];
+  const selected = board.tiles[activeTile];
   const hexes = GRID.map(hex => {
-    const t = game.tiles[hex.id];
-    const owner = t && game.phase !== 'finished' ? cone(game,hex.id) : null;
-    const tokens = t ? game.ids.filter(a => t.cubes[a]).map(a => '<span class="hex-token' + (!match(game,hex.id,a) ? ' endangered' : '') +
+    const t = board.tiles[hex.id];
+    const owner = t && board.phase !== 'finished' ? cone(board,hex.id) : null;
+    const tokens = t ? board.ids.filter(a => t.cubes[a]).map(a => '<span class="hex-token' + (!match(board,hex.id,a) ? ' endangered' : '') +
       '" style="' + animalStyle(a) + '">' + ANIMALS[a].mark + ' ' + t.cubes[a] + '</span>').join('') : '';
-    const full = tileLabel(game,hex.id) + (t ? ' · ' + game.ids.filter(a=>t.cubes[a]).map(a=>nameOf(a)+' '+t.cubes[a]).join(', ') : '') +
-      (owner ? ' · ' + nameOf(owner) + ' dominant' : '');
-    return '<button type="button" class="hex' + (t ? '' : ' empty') + '" style="' + pos(hex.x,hex.y) + (t ? ';--terrain:' + TERRAIN[t.terrain].color : '') +
+    const changed = preview?.changes.includes(hex.id);
+    const lost = preview?.losses.some(loss => loss.tile === hex.id);
+    const full = tileLabel(board,hex.id) + (t ? ' · ' + board.ids.filter(a=>t.cubes[a]).map(a=>nameOf(a)+' '+t.cubes[a]).join(', ') : '') +
+      (owner ? ' · ' + nameOf(owner) + ' dominant' : '') + (changed ? ' · changes in pending action' : '') + (lost ? ' · Extinction losses' : '');
+    return '<button type="button" class="hex' + (t ? '' : ' empty') + (changed ? ' preview-changed' : '') + (lost ? ' preview-loss' : '') + '" style="' + pos(hex.x,hex.y) + (t ? ';--terrain:' + TERRAIN[t.terrain].color : '') +
       '" data-do="tile" data-tile="' + hex.id + '" aria-pressed="' + (hex.id === activeTile) + '" aria-label="' + esc(full) + '" title="' + esc(full) +
       '"><span class="hex-inner"><span class="hex-id">' + hex.id + '</span>' + (t ? '<span class="hex-terrain">' + terrainName(t.terrain) +
       '</span><span class="hex-tokens">' + tokens + '</span>' : '') + '</span>' +
       (owner ? '<span class="cone-marker" aria-hidden="true" style="' + animalStyle(owner) + '">' + ANIMALS[owner].mark + '</span>' : '') + '</button>';
   }).join('');
-  const disks = Object.entries(game.corners).map(([key,type]) => {
+  const disks = Object.entries(board.corners).map(([key,type]) => {
     const [x,y] = key.split(',').map(Number);
     return '<span aria-hidden="true" class="element-dot" style="' + pos(x,y) + ';--chip:' + ELEMENTS[type].color + '">' + ELEMENTS[type].mark + '</span>';
   }).join('');
   let detail;
   if (!selected) detail = '<b>' + activeTile + '</b> · Vacant board space';
   else {
-    const owner = cone(game,activeTile);
-    const presence = game.ids.filter(a=>selected.cubes[a]).map(a=>nameOf(a) + ' ' + selected.cubes[a] + ' cube' + (selected.cubes[a] === 1 ? '' : 's') +
-      ' / ' + match(game,activeTile,a) + ' matches').join(' · ');
-    const els = VERTICES_OF[activeTile].flatMap((key,i) => game.corners[key] ? ['<span class="element-chip" style="--chip:' + ELEMENTS[game.corners[key]].color +
-      '">' + (i+1) + ' ' + elementName(game.corners[key]) + '</span>'] : []).join('');
-    detail = '<b>' + tileLabel(game,activeTile) + '</b> · ' + (owner && game.phase !== 'finished' ? nameOf(owner) + ' dominant' : 'No cone') +
-      (game.scored.includes(activeTile) && game.phase !== 'finished' ? ' · Scored this turn' : '') + '<p>' + esc(presence || 'No cubes') + '</p><div class="element-list">' +
+    const owner = cone(board,activeTile);
+    const presence = board.ids.filter(a=>selected.cubes[a]).map(a=>nameOf(a) + ' ' + selected.cubes[a] + ' cube' + (selected.cubes[a] === 1 ? '' : 's') +
+      ' / ' + match(board,activeTile,a) + (match(board,activeTile,a) === 1 ? ' match' : ' matches')).join(' · ');
+    const els = VERTICES_OF[activeTile].flatMap((key,i) => board.corners[key] ? ['<span class="element-chip" style="--chip:' + ELEMENTS[board.corners[key]].color +
+      '">' + (i+1) + ' ' + elementName(board.corners[key]) + '</span>'] : []).join('');
+    detail = '<b>' + tileLabel(board,activeTile) + '</b> · ' + (owner && board.phase !== 'finished' ? nameOf(owner) + ' dominant' : 'No cone') +
+      (board.scored.includes(activeTile) && board.phase !== 'finished' ? ' · Scored this turn' : '') + '<p>' + esc(presence || 'No cubes') + '</p><div class="element-list">' +
       (els || '<span>No elements</span>') + '</div>';
   }
-  return '<section class="panel board-panel" id="earth-panel"><div class="block-head"><h3>Earth</h3><small>Tap a hex to inspect</small></div>' +
+  if (preview?.changes.includes(activeTile)) {
+    const before = game.tiles[activeTile], after = preview.board.tiles[activeTile];
+    const changes = game.ids.filter(id => (before?.cubes[id] || 0) !== (after?.cubes[id] || 0)).map(id =>
+      nameOf(id) + ' ' + (before?.cubes[id] || 0) + ' → ' + (after?.cubes[id] || 0));
+    if (changes.length) detail += '<p class="map-cube-changes">Cube changes · ' + esc(changes.join(' · ')) + '</p>';
+  }
+  return '<section class="panel board-panel" id="earth-panel"><div class="block-head"><h3>Earth</h3><small>Tap a hex to inspect</small></div>' + controls +
     '<div class="earth" aria-label="Earth map, north up">' + hexes + disks + '</div><div class="tile-detail" aria-live="polite">' + detail + '</div>' +
-    '<div class="map-help"><span>▲ Dominance cone</span><span>Corner 1 is at the right tip. Count clockwise.</span></div></section>';
+    '<div class="map-help"><span>▲ Dominance cone</span>' + (preview?.changes.length ? '<span>Gold outline · changed tile</span>' : '') + (preview?.losses.length ? '<span>Red outline · Extinction loss</span>' : '') + '<span>Corner 1 is at the right tip. Count clockwise.</span></div></section>';
 }
 function showMarket() {
   const market = availableCards(game);
@@ -454,7 +468,7 @@ function showExecution() {
     (label ? '<p class="actorline">' + badge(actor,true) + label + (step.key ? ' · ' + slotLabel(step.key) : '') +
       (step.card !== null && step.card !== undefined ? ' · ' + DECKS[actor][step.card].title : '') + '</p>' : '') +
     '<p class="instruction">' + esc(rowDescription(step)) + '</p>' +
-    (preview ? '<div class="result-box"><strong>Apply on your board</strong><p>' + esc(preview.label) + '</p></div>' +
+    (preview ? '<div class="result-box"><strong>Apply on your board</strong><p>' + esc(preview.choice.label) + '</p>' + (preview.losses.length ? '<div class="loss-checklist"><strong>Extinction by tile</strong><ul>' + preview.losses.map(({tile,id,before,after}) => '<li>' + button(tileLabel(game,tile), 'inspect-loss', 'sm subtle', 'data-tile="' + tile + '"') + '<span>' + esc(nameOf(id)) + ' −' + (before-after) + ' (' + before + ' → ' + after + ')</span></li>').join('') + '</ul></div>' : '') + '</div><a class="preview-map-link" href="#earth-panel">Compare Earth before and after</a>' +
       button('Applied · Continue','apply','primary') + (humanForm ? ' ' + button('Change choice','cancel-preview','subtle') : '') :
       humanForm ? playerForm(step) : button(actor ? 'Show ' + nameOf(actor) + ' move' : 'Show changes','preview','primary'));
 }

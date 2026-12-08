@@ -1,5 +1,11 @@
 # Release notes
 
+## v1.0.2 · December 7, 2026 · Earth preview and Extinction checklist
+
+- During an action preview, Earth defaults to the projected result. Switch between Before action and After action without committing anything. Changed tiles are outlined, and inspecting one shows cube-count changes.
+- Extinction lists each affected tile and animal, the loss and the before/after counts. Tap a tile in the checklist to inspect it; affected tiles have red outlines.
+- Save format compatibility, rules, rival logic and the v1.0.1 printable rules/aids are preserved.
+
 ## v1.0.1 · November 16, 2026 · Aquatic fix for GPT's v1.0.0 release audit; last hedging line removed from the rulebook
 
 - **Aquatic with an empty gene pool (GPT finding 1, guided Red Queen):** the app credited a tile the rival was absent from with a rank gain even when no species were added, so it could place the element on a different tile than the printed rule. It now takes the matched tile with the highest first-place value, then board order, as printed. GPT's two saves are rules tests: A2 Sea instead of B5, and C1 Sea instead of D5. Only empty-pool Aquatic changes. On 864 fresh tables with the reference player, 21 games change, 3 winners change and the player's wins go from 209 to 211, so the difficulty table stands. Testing switch `oldAquaticRank` restores v1.0.0.

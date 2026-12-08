@@ -304,6 +304,10 @@ input[type=number]{max-width:90px;width:100%}
 .result-box{border-radius:8px;padding:11px 13px;background:#ecf0e4;border:1px solid #d3dfd0;margin:10px 0 13px}
 .result-box strong{display:block}
 .result-box p{margin-top:3px;font-size:13px}
+.preview-map-link{display:block;width:fit-content;font-size:13px;margin:0 0 10px}
+.loss-checklist{margin-top:12px;border-top:1px solid #d3dfd0;padding-top:9px}
+.loss-checklist ul{list-style:none;padding:0;margin:5px 0 0;display:grid;gap:5px}
+.loss-checklist li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
 .current-card .card-flow,.card-flow{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:8px;font-size:12px}
 .card-flow span{padding:3px 7px;border-radius:5px;background:#f9faf1;border:1px solid #d0dcd0}
 .turn-form label.form-field{display:block;min-width:0}
@@ -328,6 +332,9 @@ input[type=number]{max-width:90px;width:100%}
 .move-line{display:flex;align-items:center;gap:7px;justify-content:space-between;border-bottom:1px solid var(--line);font-size:13px;padding:4px 0}
 .board-panel{padding:14px 16px}
 .board-panel .block-head{margin-bottom:5px}
+.map-preview-controls{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.map-preview-controls .button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.map-preview-status{font-size:12px;color:var(--muted);margin:4px 0 6px}
 .earth{position:relative;isolation:isolate;aspect-ratio:1.12;margin:4px 0;background:radial-gradient(ellipse at center,#e9eee3,#f9f9f2 72%);overflow:hidden}
 .hex{position:absolute;left:var(--x);top:var(--y);width:16.67%;height:14.29%;transform:translate(-50%,-50%);padding:0;border:0;background:transparent;isolation:isolate}
 .hex::before,.hex::after{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(100% 50%,75% 100%,25% 100%,0% 50%,25% 0%,75% 0%)}
@@ -336,6 +343,10 @@ input[type=number]{max-width:90px;width:100%}
 .hex.empty::after{background:#f6f6ed}
 .hex[aria-pressed=true]::before,.hex:hover::before{background:#286356}
 .hex[aria-pressed=true]::after{inset:4px}
+.hex.preview-changed::before{background:#b28427}
+.hex.preview-loss::before{background:#ae4334}
+.hex.preview-changed::after{inset:4px}
+.hex.preview-changed[aria-pressed=true] .hex-inner{box-shadow:inset 0 0 0 1px #286356;border-radius:30%}
 .hex:focus-visible{outline-offset:-3px;z-index:3}
 .hex-inner{display:flex;align-items:center;flex-direction:column;justify-content:center;height:100%;font-size:10px;line-height:1.04}
 .hex-id{font-weight:700;font-size:10px;color:#243c3c}
@@ -352,6 +363,7 @@ input[type=number]{max-width:90px;width:100%}
   display:grid;place-items:center;border:1px solid #36534c71;background:var(--chip);color:#233b38;font-size:8px;font-weight:700}
 .tile-detail{min-height:66px;padding:9px 0 1px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .tile-detail b{color:var(--ink)}
+.map-cube-changes{font-weight:700;color:var(--ink);margin-top:7px}
 .element-list{display:flex;gap:3px;flex-wrap:wrap;margin-top:5px}
 .element-chip{font-size:11px;color:#264039;background:var(--chip,#e9ede2);border-radius:5px;padding:3px 6px}
 .row-board{display:grid;gap:4px}
@@ -433,6 +445,7 @@ dialog.doc-modal{width:min(980px,calc(100% - 16px))}dialog.doc-modal .modal-body
   .rq-grid{grid-template-columns:1fr;gap:10px}.rq-deck h2{font-size:27px}.game-top.rq-top{flex-wrap:wrap;align-items:flex-start}.rq-top .toolrow{width:100%}
 }
 @media(min-width:730px){.cone-marker{display:block}}
+@media(max-width:729px){.hex.preview-changed .cone-marker{display:block;top:0;right:12%;z-index:2}}
 @media(max-width:365px){
   .mark.tiny{width:18px;height:18px;flex-basis:18px}.deck-grid{grid-template-columns:1fr}
   nav button{font-size:11px;padding-inline:5px}.brand{font-size:12px}.button.sm{font-size:12px}
@@ -467,7 +480,8 @@ dialog.doc-modal{width:min(980px,calc(100% - 16px))}dialog.doc-modal .modal-body
 <noscript>This companion needs JavaScript. Open the downloaded HTML file in a browser.</noscript>
 <script>'use strict';
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
+const PRINTABLE_VERSION = '1.0.1'; // UI-only releases leave the printed rules and aids current.
 const SAVE_KEY = 'dominant-species-solo-v1';
 // GMT rules p. 4: of the 50 gathered cubes, one marks VP.
 const THREE_PLAYER_CUBES = 50;
@@ -2992,7 +3006,7 @@ function readSupplyDraft(s, raw) {
 function validateState(s) {
   function assert(ok) { if (!ok) throw new Error('This is not a valid Dominant Species companion save.'); }
   recordPaperLevel(s); // before the version is replaced: the level scale depends on it
-  if (s && ['0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.3.2', '0.3.3', '0.3.4', '0.3.5', '0.3.6', '0.3.7', '0.3.8', '0.3.9', '0.4.0', '0.4.1', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '1.0.0'].includes(s.version)) s.version = VERSION;
+  if (s && ['0.1.0', '0.2.0', '0.3.0', '0.3.1', '0.3.2', '0.3.3', '0.3.4', '0.3.5', '0.3.6', '0.3.7', '0.3.8', '0.3.9', '0.4.0', '0.4.1', '0.5.0', '0.5.1', '0.5.2', '0.5.3', '0.5.4', '0.5.5', '0.5.6', '0.5.7', '1.0.0', '1.0.1'].includes(s.version)) s.version = VERSION;
   const keys = value => value && typeof value === 'object' ? Object.keys(value) : [];
   assert(s && s.version === VERSION && ['supply','planning','execution','finished'].includes(s.phase) &&
     num(s.turn) && s.turn > 0 && num(s.rng) && s.rng <= 0xffffffff && num(s.seed) && s.seed <= 0xffffffff);
@@ -3161,40 +3175,54 @@ function showActionDisplay() {
     '</section>';
 }
 function showEarth() {
+  const board = preview?.view === 'after' ? preview.board : game;
+  const controls = preview ? '<div class="map-preview-controls" role="group" aria-label="Earth map position">' +
+    ['before','after'].map(view => button(view === 'before' ? 'Before action' : 'After action', 'map-preview', 'sm',
+      'data-view="' + view + '" aria-pressed="' + (preview.view === view) + '"')).join('') + '</div>' +
+    '<p class="map-preview-status">' + (preview.view === 'after' ? 'Projected board · apply the action to confirm.' : 'Current board · before the pending action.') + '</p>' :
+    '<p class="map-preview-status">Current board · confirmed actions</p>';
   const pos = (x,y) => '--x:' + ((x+12)/24*100).toFixed(4) + '%;--y:' + ((y+7)/14*100).toFixed(4) + '%';
-  const selected = game.tiles[activeTile];
+  const selected = board.tiles[activeTile];
   const hexes = GRID.map(hex => {
-    const t = game.tiles[hex.id];
-    const owner = t && game.phase !== 'finished' ? cone(game,hex.id) : null;
-    const tokens = t ? game.ids.filter(a => t.cubes[a]).map(a => '<span class="hex-token' + (!match(game,hex.id,a) ? ' endangered' : '') +
+    const t = board.tiles[hex.id];
+    const owner = t && board.phase !== 'finished' ? cone(board,hex.id) : null;
+    const tokens = t ? board.ids.filter(a => t.cubes[a]).map(a => '<span class="hex-token' + (!match(board,hex.id,a) ? ' endangered' : '') +
       '" style="' + animalStyle(a) + '">' + ANIMALS[a].mark + ' ' + t.cubes[a] + '</span>').join('') : '';
-    const full = tileLabel(game,hex.id) + (t ? ' · ' + game.ids.filter(a=>t.cubes[a]).map(a=>nameOf(a)+' '+t.cubes[a]).join(', ') : '') +
-      (owner ? ' · ' + nameOf(owner) + ' dominant' : '');
-    return '<button type="button" class="hex' + (t ? '' : ' empty') + '" style="' + pos(hex.x,hex.y) + (t ? ';--terrain:' + TERRAIN[t.terrain].color : '') +
+    const changed = preview?.changes.includes(hex.id);
+    const lost = preview?.losses.some(loss => loss.tile === hex.id);
+    const full = tileLabel(board,hex.id) + (t ? ' · ' + board.ids.filter(a=>t.cubes[a]).map(a=>nameOf(a)+' '+t.cubes[a]).join(', ') : '') +
+      (owner ? ' · ' + nameOf(owner) + ' dominant' : '') + (changed ? ' · changes in pending action' : '') + (lost ? ' · Extinction losses' : '');
+    return '<button type="button" class="hex' + (t ? '' : ' empty') + (changed ? ' preview-changed' : '') + (lost ? ' preview-loss' : '') + '" style="' + pos(hex.x,hex.y) + (t ? ';--terrain:' + TERRAIN[t.terrain].color : '') +
       '" data-do="tile" data-tile="' + hex.id + '" aria-pressed="' + (hex.id === activeTile) + '" aria-label="' + esc(full) + '" title="' + esc(full) +
       '"><span class="hex-inner"><span class="hex-id">' + hex.id + '</span>' + (t ? '<span class="hex-terrain">' + terrainName(t.terrain) +
       '</span><span class="hex-tokens">' + tokens + '</span>' : '') + '</span>' +
       (owner ? '<span class="cone-marker" aria-hidden="true" style="' + animalStyle(owner) + '">' + ANIMALS[owner].mark + '</span>' : '') + '</button>';
   }).join('');
-  const disks = Object.entries(game.corners).map(([key,type]) => {
+  const disks = Object.entries(board.corners).map(([key,type]) => {
     const [x,y] = key.split(',').map(Number);
     return '<span aria-hidden="true" class="element-dot" style="' + pos(x,y) + ';--chip:' + ELEMENTS[type].color + '">' + ELEMENTS[type].mark + '</span>';
   }).join('');
   let detail;
   if (!selected) detail = '<b>' + activeTile + '</b> · Vacant board space';
   else {
-    const owner = cone(game,activeTile);
-    const presence = game.ids.filter(a=>selected.cubes[a]).map(a=>nameOf(a) + ' ' + selected.cubes[a] + ' cube' + (selected.cubes[a] === 1 ? '' : 's') +
-      ' / ' + match(game,activeTile,a) + ' matches').join(' · ');
-    const els = VERTICES_OF[activeTile].flatMap((key,i) => game.corners[key] ? ['<span class="element-chip" style="--chip:' + ELEMENTS[game.corners[key]].color +
-      '">' + (i+1) + ' ' + elementName(game.corners[key]) + '</span>'] : []).join('');
-    detail = '<b>' + tileLabel(game,activeTile) + '</b> · ' + (owner && game.phase !== 'finished' ? nameOf(owner) + ' dominant' : 'No cone') +
-      (game.scored.includes(activeTile) && game.phase !== 'finished' ? ' · Scored this turn' : '') + '<p>' + esc(presence || 'No cubes') + '</p><div class="element-list">' +
+    const owner = cone(board,activeTile);
+    const presence = board.ids.filter(a=>selected.cubes[a]).map(a=>nameOf(a) + ' ' + selected.cubes[a] + ' cube' + (selected.cubes[a] === 1 ? '' : 's') +
+      ' / ' + match(board,activeTile,a) + (match(board,activeTile,a) === 1 ? ' match' : ' matches')).join(' · ');
+    const els = VERTICES_OF[activeTile].flatMap((key,i) => board.corners[key] ? ['<span class="element-chip" style="--chip:' + ELEMENTS[board.corners[key]].color +
+      '">' + (i+1) + ' ' + elementName(board.corners[key]) + '</span>'] : []).join('');
+    detail = '<b>' + tileLabel(board,activeTile) + '</b> · ' + (owner && board.phase !== 'finished' ? nameOf(owner) + ' dominant' : 'No cone') +
+      (board.scored.includes(activeTile) && board.phase !== 'finished' ? ' · Scored this turn' : '') + '<p>' + esc(presence || 'No cubes') + '</p><div class="element-list">' +
       (els || '<span>No elements</span>') + '</div>';
   }
-  return '<section class="panel board-panel" id="earth-panel"><div class="block-head"><h3>Earth</h3><small>Tap a hex to inspect</small></div>' +
+  if (preview?.changes.includes(activeTile)) {
+    const before = game.tiles[activeTile], after = preview.board.tiles[activeTile];
+    const changes = game.ids.filter(id => (before?.cubes[id] || 0) !== (after?.cubes[id] || 0)).map(id =>
+      nameOf(id) + ' ' + (before?.cubes[id] || 0) + ' → ' + (after?.cubes[id] || 0));
+    if (changes.length) detail += '<p class="map-cube-changes">Cube changes · ' + esc(changes.join(' · ')) + '</p>';
+  }
+  return '<section class="panel board-panel" id="earth-panel"><div class="block-head"><h3>Earth</h3><small>Tap a hex to inspect</small></div>' + controls +
     '<div class="earth" aria-label="Earth map, north up">' + hexes + disks + '</div><div class="tile-detail" aria-live="polite">' + detail + '</div>' +
-    '<div class="map-help"><span>▲ Dominance cone</span><span>Corner 1 is at the right tip. Count clockwise.</span></div></section>';
+    '<div class="map-help"><span>▲ Dominance cone</span>' + (preview?.changes.length ? '<span>Gold outline · changed tile</span>' : '') + (preview?.losses.length ? '<span>Red outline · Extinction loss</span>' : '') + '<span>Corner 1 is at the right tip. Count clockwise.</span></div></section>';
 }
 function showMarket() {
   const market = availableCards(game);
@@ -3312,7 +3340,7 @@ function showExecution() {
     (label ? '<p class="actorline">' + badge(actor,true) + label + (step.key ? ' · ' + slotLabel(step.key) : '') +
       (step.card !== null && step.card !== undefined ? ' · ' + DECKS[actor][step.card].title : '') + '</p>' : '') +
     '<p class="instruction">' + esc(rowDescription(step)) + '</p>' +
-    (preview ? '<div class="result-box"><strong>Apply on your board</strong><p>' + esc(preview.label) + '</p></div>' +
+    (preview ? '<div class="result-box"><strong>Apply on your board</strong><p>' + esc(preview.choice.label) + '</p>' + (preview.losses.length ? '<div class="loss-checklist"><strong>Extinction by tile</strong><ul>' + preview.losses.map(({tile,id,before,after}) => '<li>' + button(tileLabel(game,tile), 'inspect-loss', 'sm subtle', 'data-tile="' + tile + '"') + '<span>' + esc(nameOf(id)) + ' −' + (before-after) + ' (' + before + ' → ' + after + ')</span></li>').join('') + '</ul></div>' : '') + '</div><a class="preview-map-link" href="#earth-panel">Compare Earth before and after</a>' +
       button('Applied · Continue','apply','primary') + (humanForm ? ' ' + button('Change choice','cancel-preview','subtle') : '') :
       humanForm ? playerForm(step) : button(actor ? 'Show ' + nameOf(actor) + ' move' : 'Show changes','preview','primary'));
 }
@@ -3921,7 +3949,19 @@ function showChoicePreview(step,decision) {
   const pawn = step.kind === 'pawn' && step.row !== 'initiative' ? 'Remove the pawn from ' + slotLabel(step.key) + '. ' : '';
   const card = step.kind === 'claim' ? ' Take it from the physical display.' : '';
   const cones = step.kind === 'extinction' && trial.phase === 'finished' ? '' : coneDiffSummary(game, trial);
-  preview={...decision,label:pawn+end+card+cones};
+  const changes = terrainIds(trial).filter(tile => {
+    const before = game.tiles[tile], after = trial.tiles[tile];
+    return !before || before.terrain !== after.terrain ||
+      game.ids.some(id => before.cubes[id] !== after.cubes[id] ||
+        (after.cubes[id] && match(game,tile,id) !== match(trial,tile,id))) ||
+      VERTICES_OF[tile].some(key => game.corners[key] !== trial.corners[key]) ||
+      cone(game,tile) !== cone(trial,tile);
+  });
+  const losses = step.kind === 'extinction' ? terrainIds(game).flatMap(tile => game.ids.flatMap(id => {
+    const before = game.tiles[tile].cubes[id], after = trial.tiles[tile].cubes[id];
+    return before > after ? [{tile,id,before,after}] : [];
+  })) : [];
+  preview={choice:{...decision,label:pawn+end+card+cones},board:trial,view:'after',changes,losses};
   notice='';
   render(true,true);
 }
@@ -4115,6 +4155,21 @@ document.addEventListener('click',event => {
         render(false);
         main.querySelector('.hex[data-tile="'+activeTile+'"]')?.focus({preventScroll:true});
         break;
+      case 'map-preview':
+        if (preview && ['before','after'].includes(btn.dataset.view)) {
+          preview.view=btn.dataset.view;
+          render(false);
+          main.querySelector('[data-do="map-preview"][data-view="'+preview.view+'"]')?.focus({preventScroll:true});
+        }
+        break;
+      case 'inspect-loss':
+        if (preview?.losses.some(loss=>loss.tile===btn.dataset.tile)) {
+          activeTile=btn.dataset.tile;
+          preview.view='after';
+          render(false);
+          main.querySelector('.hex[data-tile="'+activeTile+'"]')?.focus();
+        }
+        break;
       case 'place':
         if (game.phase==='planning' && currentPlanner(game)?.actor===game.human && !reveal) edit(s=>place(s,btn.dataset.slot));
         break;
@@ -4131,7 +4186,7 @@ document.addEventListener('click',event => {
       case 'preview': executionPreview(); break;
       case 'cancel-preview': preview=null; notice=''; render(true,true); break;
       case 'apply':
-        if (preview) edit(s=>runStep(s,nextStep(s),copy(preview)));
+        if (preview) edit(s=>runStep(s,nextStep(s),copy(preview.choice)));
         break;
       case 'pass': {
         const step=nextStep(game);

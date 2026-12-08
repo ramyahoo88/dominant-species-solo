@@ -120,7 +120,19 @@ function showChoicePreview(step,decision) {
   const pawn = step.kind === 'pawn' && step.row !== 'initiative' ? 'Remove the pawn from ' + slotLabel(step.key) + '. ' : '';
   const card = step.kind === 'claim' ? ' Take it from the physical display.' : '';
   const cones = step.kind === 'extinction' && trial.phase === 'finished' ? '' : coneDiffSummary(game, trial);
-  preview={...decision,label:pawn+end+card+cones};
+  const changes = terrainIds(trial).filter(tile => {
+    const before = game.tiles[tile], after = trial.tiles[tile];
+    return !before || before.terrain !== after.terrain ||
+      game.ids.some(id => before.cubes[id] !== after.cubes[id] ||
+        (after.cubes[id] && match(game,tile,id) !== match(trial,tile,id))) ||
+      VERTICES_OF[tile].some(key => game.corners[key] !== trial.corners[key]) ||
+      cone(game,tile) !== cone(trial,tile);
+  });
+  const losses = step.kind === 'extinction' ? terrainIds(game).flatMap(tile => game.ids.flatMap(id => {
+    const before = game.tiles[tile].cubes[id], after = trial.tiles[tile].cubes[id];
+    return before > after ? [{tile,id,before,after}] : [];
+  })) : [];
+  preview={choice:{...decision,label:pawn+end+card+cones},board:trial,view:'after',changes,losses};
   notice='';
   render(true,true);
 }
@@ -314,6 +326,21 @@ document.addEventListener('click',event => {
         render(false);
         main.querySelector('.hex[data-tile="'+activeTile+'"]')?.focus({preventScroll:true});
         break;
+      case 'map-preview':
+        if (preview && ['before','after'].includes(btn.dataset.view)) {
+          preview.view=btn.dataset.view;
+          render(false);
+          main.querySelector('[data-do="map-preview"][data-view="'+preview.view+'"]')?.focus({preventScroll:true});
+        }
+        break;
+      case 'inspect-loss':
+        if (preview?.losses.some(loss=>loss.tile===btn.dataset.tile)) {
+          activeTile=btn.dataset.tile;
+          preview.view='after';
+          render(false);
+          main.querySelector('.hex[data-tile="'+activeTile+'"]')?.focus();
+        }
+        break;
       case 'place':
         if (game.phase==='planning' && currentPlanner(game)?.actor===game.human && !reveal) edit(s=>place(s,btn.dataset.slot));
         break;
@@ -330,7 +357,7 @@ document.addEventListener('click',event => {
       case 'preview': executionPreview(); break;
       case 'cancel-preview': preview=null; notice=''; render(true,true); break;
       case 'apply':
-        if (preview) edit(s=>runStep(s,nextStep(s),copy(preview)));
+        if (preview) edit(s=>runStep(s,nextStep(s),copy(preview.choice)));
         break;
       case 'pass': {
         const step=nextStep(game);
